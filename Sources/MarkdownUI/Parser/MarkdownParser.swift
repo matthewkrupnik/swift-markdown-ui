@@ -7,7 +7,53 @@ extension Array where Element == BlockNode {
     let blocks = UnsafeNode.parseMarkdown(markdown) { document in
       document.children.compactMap(BlockNode.init(unsafeNode:))
     }
-    self.init(blocks ?? .init())
+    self.init((blocks ?? .init()).rewrite { inline in
+      guard case .text(let content) = inline else { return [inline] }
+      return Self.splitRedditText(content)
+    })
+  }
+
+  private static func splitRedditText(_ text: String) -> [InlineNode] {
+    var result: [InlineNode] = []
+    var remaining = text[...]
+
+    while !remaining.isEmpty {
+      // Check for spoiler pattern >!...!<
+      if let spoilerOpen = remaining.range(of: ">!"),
+         let spoilerClose = remaining[spoilerOpen.upperBound...].range(of: "!<")
+      {
+        if remaining.startIndex < spoilerOpen.lowerBound {
+          result.append(.text(String(remaining[..<spoilerOpen.lowerBound])))
+        }
+        let spoilerContent = String(remaining[spoilerOpen.upperBound..<spoilerClose.lowerBound])
+        result.append(.spoiler(description: "", children: [.text(spoilerContent)]))
+        remaining = remaining[spoilerClose.upperBound...]
+        continue
+      }
+
+      // Check for superscript pattern ^(...)
+      if remaining.hasPrefix("^(") {
+        let afterCaret = remaining.dropFirst(2)
+        var depth = 1
+        var endIndex = afterCaret.startIndex
+        while endIndex < afterCaret.endIndex && depth > 0 {
+          if afterCaret[endIndex] == "(" { depth += 1 }
+          else if afterCaret[endIndex] == ")" { depth -= 1 }
+          if depth > 0 { endIndex = afterCaret.index(after: endIndex) }
+        }
+        if depth == 0 {
+          let supContent = String(afterCaret[..<endIndex])
+          result.append(.superscript(description: "", children: [.text(supContent)]))
+          remaining = afterCaret[afterCaret.index(after: endIndex)...]
+          continue
+        }
+      }
+
+      result.append(.text(String(remaining)))
+      break
+    }
+
+    return result
   }
 
   func renderMarkdown() -> String {
@@ -417,6 +463,14 @@ extension UnsafeNode {
       guard let node = cmark_node_new(CMARK_NODE_IMAGE) else { return nil }
       cmark_node_set_url(node, source)
       children.compactMap(UnsafeNode.make).forEach { cmark_node_append_child(node, $0) }
+      return node
+    case .spoiler(_, let children):
+      guard let node = cmark_node_new(CMARK_NODE_HTML_INLINE) else { return nil }
+      cmark_node_set_literal(node, ">!" + children.renderPlainText() + "!<")
+      return node
+    case .superscript(_, let children):
+      guard let node = cmark_node_new(CMARK_NODE_HTML_INLINE) else { return nil }
+      cmark_node_set_literal(node, "^(" + children.renderPlainText() + ")")
       return node
     }
   }

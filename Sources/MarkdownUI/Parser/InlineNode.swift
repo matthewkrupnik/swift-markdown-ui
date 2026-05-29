@@ -1,6 +1,6 @@
 import Foundation
 
-enum InlineNode: Hashable, Sendable {
+public enum InlineNode: Hashable, Sendable {
   case text(String)
   case softBreak
   case lineBreak
@@ -11,6 +11,8 @@ enum InlineNode: Hashable, Sendable {
   case strikethrough(children: [InlineNode])
   case link(destination: String, children: [InlineNode])
   case image(source: String, children: [InlineNode])
+  case spoiler(description: String, children: [InlineNode])
+  case superscript(description: String, children: [InlineNode])
 }
 
 extension InlineNode {
@@ -26,6 +28,10 @@ extension InlineNode {
       case .link(_, let children):
         return children
       case .image(_, let children):
+        return children
+      case .spoiler(_, let children):
+        return children
+      case .superscript(_, let children):
         return children
       default:
         return []
@@ -44,6 +50,10 @@ extension InlineNode {
         self = .link(destination: destination, children: newValue)
       case .image(let source, _):
         self = .image(source: source, children: newValue)
+      case .spoiler(let desc, _):
+        self = .spoiler(description: desc, children: newValue)
+      case .superscript(let desc, _):
+        self = .superscript(description: desc, children: newValue)
       default:
         break
       }

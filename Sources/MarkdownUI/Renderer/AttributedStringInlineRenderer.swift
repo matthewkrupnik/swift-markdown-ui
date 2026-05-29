@@ -61,6 +61,14 @@ private struct AttributedStringInlineRenderer {
       self.renderLink(destination: destination, children: children)
     case .image(let source, let children):
       self.renderImage(source: source, children: children)
+    case .spoiler(_, let children):
+      for child in children {
+        self.render(child)
+      }
+    case .superscript(_, let children):
+      for child in children {
+        self.render(child)
+      }
     }
   }
 

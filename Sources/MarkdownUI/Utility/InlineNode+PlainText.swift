@@ -14,6 +14,10 @@ extension Sequence where Element == InlineNode {
         return [content]
       case .html(let content):
         return [content]
+      case .spoiler(_, let children):
+        return [children.renderPlainText()]
+      case .superscript(_, let children):
+        return [children.renderPlainText()]
       default:
         return []
       }
