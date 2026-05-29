@@ -14,7 +14,7 @@ public enum BlockNode: Hashable {
 }
 
 extension BlockNode {
-  var children: [BlockNode] {
+  public var children: [BlockNode] {
     switch self {
     case .blockquote(let children):
       return children

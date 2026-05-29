@@ -16,7 +16,7 @@ public enum InlineNode: Hashable, Sendable {
 }
 
 extension InlineNode {
-  var children: [InlineNode] {
+  public var children: [InlineNode] {
     get {
       switch self {
       case .emphasis(let children):
